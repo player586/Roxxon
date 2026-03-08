@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ROXXON V100 FINAL INFINITY</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg-color:#0a0a0a;
+  --text-color:white;
+  --card-bg:#1b1b1b;
+  --highlight:#ff5500;
+}
+body {margin:0;font-family:Arial;background:var(--bg-color);color:var(--text-color);transition:all 0.3s;}
+header {background:#000;padding:15px;display:flex;align-items:center;position:sticky;top:0;z-index:100;}
+.logo {font-size:24px;font-weight:bold;color:var(--highlight);margin-right:10px;}
+.search {flex:1;}
+.search input {width:100%;padding:8px;border-radius:6px;border:none;}
+.cart {margin-left:10px;cursor:pointer;position:relative;}
+.cart-notif {position:absolute;top:-5px;right:-10px;background:red;color:white;font-size:12px;padding:2px 5px;border-radius:50%;}
+.themeToggle {margin-left:10px;cursor:pointer;padding:5px;background:var(--highlight);border:none;color:white;border-radius:4px;}
+.hero {height:250px;background:url('https://images.unsplash.com/photo-1477959858617-67f85cf4f1df') center/cover;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:bold;}
+.container {max-width:1000px;margin:auto;padding:15px;}
+.products, .trending-products, .ai-recommendations {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;}
+.product, .trending-product, .ai-product {background:var(--card-bg);padding:10px;border-radius:10px;transition:0.3s;}
+.product:hover, .trending-product:hover, .ai-product:hover {transform:scale(1.05);}
+.product img, .trending-product img, .ai-product img {width:100%;height:120px;object-fit:cover;border-radius:6px;}
+.product button, .trending-product button, .ai-product button {background:var(--highlight);border:none;padding:8px;margin-top:8px;width:100%;cursor:pointer;transition:0.2s;}
+.product button:hover, .trending-product button:hover, .ai-product button:hover {opacity:0.9;}
+.news {margin-top:30px;}
+.news-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;}
+.news-card {background:var(--card-bg);padding:10px;border-radius:10px;transition:0.3s;}
+.news-card:hover {transform:scale(1.02);}
+.weather, .ai, .user, .admin {margin-top:30px;background:var(--card-bg);padding:15px;border-radius:10px;}
+.podcast {margin-top:30px;}
+.podcast iframe {width:100%;height:180px;border:none;}
+.toast {position:fixed;bottom:20px;right:20px;background:var(--highlight);color:white;padding:10px 15px;border-radius:6px;opacity:0;transition:opacity 0.3s;z-index:200;}
+footer {background:black;text-align:center;padding:20px;margin-top:40px;}
+input,textarea {color:black;}
+canvas {background:#111;border-radius:10px;margin-top:15px;}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">ROXXON V100 FINAL INFINITY</div>
+<div class="search"><input id="search" placeholder="Search products..." onkeyup="searchProducts()"></div>
+<div class="cart">🛒 Cart (<span id="cartcount">0</span>)<span class="cart-notif" id="cartNotif">0</span></div>
+<button class="themeToggle" onclick="toggleTheme()">Toggle Theme</button>
+</header>
+<div class="hero">ROXXON TERMINAL INFINITY</div>
+<div class="container">
+<h2>Personalized Dashboard</h2>
+<p id="dashboard">Welcome! Not logged in.</p>
+<h2>Trending Products</h2>
+<div class="trending-products" id="trendingGrid"></div>
+<h2>AI Recommendations</h2>
+<div class="ai-recommendations" id="aiRecGrid"></div>
+<h2>Categories</h2>
+<select id="categorySelect" onchange="filterCategory()">
+<option value="all">All</option>
+<option value="Electronics">Electronics</option>
+<option value="Gaming">Gaming</option>
+<option value="Wearables">Wearables</option>
+<option value="Drones">Drones</option>
+</select>
+<h2>Marketplace</h2>
+<div class="products" id="productGrid"></div>
+<h2>Live Tech News</h2>
+<div class="news-grid" id="newsFeed"></div>
+<button onclick="loadNews(true)">Load More News</button>
+<div class="weather">
+<h2>Weather</h2>
+<input id="cityInput" placeholder="Enter US city">
+<button onclick="loadWeather()">Get Weather</button>
+<p id="weatherText"></p>
+</div>
+<div class="podcast">
+<h2>Featured Podcast</h2>
+<iframe src="https://www.youtube.com/embed/9bZkp7q19f0"></iframe>
+</div>
+<div class="ai">
+<h2>AI Assistant</h2>
+<textarea id="aiInput" placeholder="Ask Roxxon AI..." rows="3" style="width:100%;"></textarea>
+<button onclick="sendAI()">Send</button>
+<p id="aiResponse"></p>
+</div>
+<div class="user">
+<h2>User Panel</h2>
+<p id="userStatus">Not logged in</p>
+<input id="username" placeholder="Username">
+<input id="password" placeholder="Password" type="password">
+<button onclick="register()">Register</button>
+<button onclick="login()">Login</button>
+<button onclick="logout()">Logout</button>
+<p>Order History:</p>
+<ul id="orderHistory"></ul>
+</div>
+<div class="admin" id="adminPanel" style="display:none;">
+<h2>Admin Panel</h2>
+<p>Only you can access this panel</p>
+<input id="adminPass" placeholder="Enter admin password" type="password">
+<button onclick="accessAdmin()">Access Admin</button>
+<div id="adminControls" style="display:none;">
+<h3>Add New Product</h3>
+<input id="newProductName" placeholder="Product Name">
+<input id="newProductPrice" placeholder="Price (e.g., $100)">
+<input id="newProductImg" placeholder="Image URL">
+<select id="newProductCategory">
+<option value="Electronics">Electronics</option>
+<option value="Gaming">Gaming</option>
+<option value="Wearables">Wearables</option>
+<option value="Drones">Drones</option>
+</select>
+<button onclick="addNewProduct()">Add Product</button>
+<h3>Delete Product</h3>
+<input id="deleteProductName" placeholder="Product Name">
+<button onclick="deleteProduct()">Delete Product</button>
+<h3>Trending Stats</h3>
+<canvas id="trendingChart" width="400" height="200"></canvas>
+</div>
+</div>
+</div>
+<div class="toast" id="toast">Notification</div>
+<footer>© 2026 Roxxon V100 FINAL INFINITY</footer>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// --- State ---
+let cart = 0;
+let orderHistory = JSON.parse(localStorage.getItem('orders')||'[]');
+let loggedIn = JSON.parse(localStorage.getItem('loggedIn')||'false');
+let currentUser = localStorage.getItem('currentUser')||'';
+let newsPage = 1;
+let adminPassword='SuperSecret123';
+let productsData=[
+{name:"Smart Headphones",price:"$120",img:"https://picsum.photos/300/200?1",category:"Electronics"},
+{name:"Gaming Laptop",price:"$1299",img:"https://picsum.photos/300/200?2",category:"Gaming"},
+{name:"Drone Camera",price:"$450",img:"https://picsum.photos/300/200?3",category:"Drones"},
+{name:"Smartwatch",price:"$220",img:"https://picsum.photos/300/200?4",category:"Wearables"},
+{name:"VR Headset",price:"$350",img:"https://picsum.photos/300/200?5",category:"Gaming"},
+{name:"Fitness Tracker",price:"$80",img:"https://picsum.photos/300/200?6",category:"Wearables"}
+];
+
+function saveState(){
+localStorage.setItem('orders',JSON.stringify(orderHistory));
+localStorage.setItem('loggedIn',JSON.stringify(loggedIn));
+localStorage.setItem('currentUser',currentUser);
+document.getElementById('cartcount').innerText=orderHistory.length;
+document.getElementById('cartNotif').innerText=orderHistory.length;
+updateDashboard();
+renderProducts(productsData);
+renderTrending();
+renderAIRecommendations();
+updateTrendingChart();
+}
+
+function showToast(msg){let toast=document.getElementById('toast');toast.innerText=msg;toast.style.opacity='1';setTimeout(()=>{toast.style.opacity='0';},2000);}
+
+function renderProducts(products){let grid=document.getElementById('productGrid');grid.innerHTML='';products.forEach(p=>{let div=document.createElement('div');div.className='product';div.dataset.name=p.name;div.dataset.category=p.category;div.innerHTML=`<img src='${p.img}'><h3>${p.name}</h3><p>${p.price}</p><button onclick='addToCart("${p.name}")'>Add to Cart</button>`;grid.appendChild(div);});}
+function renderTrending(){let trending=document.getElementById('trendingGrid');trending.innerHTML='';let recs=productsData.sort(()=>0.5-Math.random()).slice(0,3);recs.forEach(p=>{let div=document.createElement('div');div.className='trending-product';div.innerHTML=`<img src='${p.img}'><h3>${p.name}</h3><p>${p.price}</p><button onclick='addToCart("${p.name}")'>Add to Cart</button>`;trending.appendChild(div);});}
+function renderAIRecommendations(){let aiGrid=document.getElementById('aiRecGrid');aiGrid.innerHTML='';let recs=productsData.filter(p=>!orderHistory.includes(p.name)).slice(0,3);recs.forEach(p=>{let div=document.createElement('div');div.className='ai-product';div.innerHTML=`<img src='${p.img}'><h3>${p.name}</h3><p>${p.price}</p><button onclick='addToCart("${p.name}")'>Add to Cart</button>`;aiGrid.appendChild(div);});}
+
+function addToCart(name){if(!loggedIn){alert('Login first!'); return;}orderHistory.push(name);updateOrderHistory();saveState();showToast(name+' added to cart');}
+function updateOrderHistory(){let list=document.getElementById('orderHistory');list.innerHTML='';orderHistory.forEach(o=>{let li=document.createElement('li');li.innerText=o;list.appendChild(li);});}
+function searchProducts(){let q=document.getElementById('search').value.toLowerCase();let products=document.getElementsByClassName('product');for(let p of products){p.style.display=p.dataset.name.toLowerCase().includes(q)?'block':'none';}}
+function filterCategory(){let cat=document.getElementById('categorySelect').value;let products=document.getElementsByClassName('product');for(let p of products){p.style.display=(cat==='all'||p.dataset.category===cat)?'block':'none';}}
+function toggleTheme(){if(getComputedStyle(document.documentElement).getPropertyValue('--bg-color')==='#0a0a0a'){document.documentElement.style.setProperty('--bg-color','#f2f2f2');document.documentElement.style.setProperty('--text-color','#000');document.documentElement.style.setProperty('--card-bg','#ddd');document.documentElement.style.setProperty('--highlight','#ff5500');} else {document.documentElement.style.setProperty('--bg-color','#0a0a0a');document.documentElement.style.setProperty('--text-color','white');document.documentElement.style.setProperty('--card-bg','#1b1b1b');document.documentElement.style.setProperty('--highlight','#ff5500');}}
+function updateDashboard(){let dash=document.getElementById('dashboard');dash.innerText=loggedIn?`Hello, ${currentUser}! You have ${orderHistory.length} items in your cart.`:'Welcome! Not logged in.';}
+
+function accessAdmin(){let pass=document.getElementById('adminPass').value;if(pass===adminPassword){document.getElementById('adminControls').style.display='block';showToast('Admin access granted');} else {showToast('Incorrect password');}}
+function addNewProduct(){let name=document.getElementById('newProductName').value;let price=document.getElementById('newProductPrice').value;let img=document.getElementById('newProductImg').value;let category=document.getElementById('newProductCategory').value;if(!name||!price||!img){alert('Fill all fields'); return;}productsData.push({name,price,img,category});saveState();showToast(name+' added to marketplace');}
+function deleteProduct(){let name=document.getElementById('deleteProductName').value;productsData=productsData.filter(p=>p.name!==name);saveState();showToast(name+' removed from marketplace');}
+
+// --- Trending Chart ---
+const ctx=document.getElementById('trendingChart').getContext('2d');
+let trendingChart=new Chart(ctx,{type:'bar',data:{labels:productsData.map(p=>p.name),datasets:[{label:'Sales Count',data:productsData.map(p=>Math.floor(Math.random()*50)),backgroundColor:'rgba(255,85,0,0.7)'}]},options:{scales:{y:{beginAtZero:true}}}});
+function updateTrendingChart(){trendingChart.data.labels=productsData.map(p=>p.name);trendingChart.data.datasets[0].data=productsData.map(p=>Math.floor(Math.random()*50));trendingChart.update();}
+
+// --- Initialize ---
+if(loggedIn) document.getElementById('userStatus').innerText='Logged in as '+currentUser;updateOrderHistory();renderTrending();renderProducts(productsData);renderAIRecommendations();updateDashboard();
+</script>
+</body>
+</html>
