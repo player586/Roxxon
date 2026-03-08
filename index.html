@@ -23,16 +23,12 @@ button {cursor:pointer;}
 .themeToggle {margin-left:10px;cursor:pointer;padding:5px;background:var(--highlight);border:none;color:white;border-radius:4px;}
 .hero {height:250px;background:url('https://images.unsplash.com/photo-1477959858617-67f85cf4f1df') center/cover;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:bold;}
 .container {max-width:1000px;margin:auto;padding:15px;}
-.products, .trending-products, .ai-recommendations {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;}
-.product, .trending-product, .ai-product {background:var(--card-bg);padding:10px;border-radius:10px;transition:0.3s;}
-.product:hover, .trending-product:hover, .ai-product:hover {transform:scale(1.05);}
-.product img, .trending-product img, .ai-product img {width:100%;height:120px;object-fit:cover;border-radius:6px;}
-.product button, .trending-product button, .ai-product button {background:var(--highlight);border:none;padding:8px;margin-top:8px;width:100%;cursor:pointer;transition:0.2s;}
-.product button:hover, .trending-product button:hover, .ai-product button:hover {opacity:0.9;}
-.news {margin-top:30px;}
-.news-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;}
-.news-card {background:var(--card-bg);padding:10px;border-radius:10px;transition:0.3s;}
-.news-card:hover {transform:scale(1.02);}
+.products, .trending-products, .ai-recommendations, .cart-items {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;}
+.product, .trending-product, .ai-product, .cart-item {background:var(--card-bg);padding:10px;border-radius:10px;transition:0.3s;}
+.product:hover, .trending-product:hover, .ai-product:hover, .cart-item:hover {transform:scale(1.02);}
+.product img, .trending-product img, .ai-product img, .cart-item img {width:100%;height:120px;object-fit:cover;border-radius:6px;}
+.product button, .trending-product button, .ai-product button, .cart-item button {background:var(--highlight);border:none;padding:8px;margin-top:8px;width:100%;cursor:pointer;transition:0.2s;}
+.product button:hover, .trending-product button:hover, .ai-product button:hover, .cart-item button:hover {opacity:0.9;}
 .weather, .ai, .user, .admin {margin-top:30px;background:var(--card-bg);padding:15px;border-radius:10px;}
 .podcast {margin-top:30px;}
 .podcast iframe {width:100%;height:180px;border:none;}
@@ -50,7 +46,7 @@ canvas {background:#111;border-radius:10px;margin-top:15px;}
 <button onclick="showLogin()">Login</button>
 <button onclick="showSignUp()">Sign Up</button>
 </div>
-<div class="cart">🛒 Cart (<span id="cartcount">0</span>)<span class="cart-notif" id="cartNotif">0</span><button onclick="checkout()">Checkout</button></div>
+<div class="cart">🛒 Cart (<span id="cartcount">0</span>)<span class="cart-notif" id="cartNotif">0</span><button onclick="toggleCartView()">View Cart</button></div>
 <button class="themeToggle" onclick="toggleTheme()">Toggle Theme</button>
 </header>
 <div class="hero">ROXXON TERMINAL INFINITY</div>
@@ -59,7 +55,7 @@ canvas {background:#111;border-radius:10px;margin-top:15px;}
 <p id="dashboard">Welcome! Not logged in.</p>
 <h2>Trending Products</h2>
 <div class="trending-products" id="trendingGrid"></div>
-<h2>AI Recommendations</h2>
+<h2>AI Recommendations (Andy AI)</h2>
 <div class="ai-recommendations" id="aiRecGrid"></div>
 <h2>Marketplace</h2>
 <div class="products" id="productGrid"></div>
@@ -74,8 +70,8 @@ canvas {background:#111;border-radius:10px;margin-top:15px;}
 <iframe src="https://www.youtube.com/embed/9bZkp7q19f0"></iframe>
 </div>
 <div class="ai">
-<h2>AI Assistant</h2>
-<textarea id="aiInput" placeholder="Ask Roxxon AI..." rows="3" style="width:100%;"></textarea>
+<h2>AI Assistant (Andy AI)</h2>
+<textarea id="aiInput" placeholder="Ask Andy AI..." rows="3" style="width:100%;"></textarea>
 <button onclick="sendAI()">Send</button>
 <p id="aiResponse"></p>
 </div>
@@ -84,6 +80,7 @@ canvas {background:#111;border-radius:10px;margin-top:15px;}
 <p id="userStatus">Not logged in</p>
 <ul id="orderHistory"></ul>
 </div>
+<div class="cart-items" id="cartView" style="display:none;"></div>
 <div class="admin" id="adminPanel" style="display:none;">
 <h2>Admin Panel</h2>
 <input id="adminPass" placeholder="Enter admin password" type="password">
@@ -112,12 +109,14 @@ canvas {background:#111;border-radius:10px;margin-top:15px;}
 <footer>© 2026 Roxxon V100 FINAL INFINITY</footer>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-let cart = [];
-let productsData = [];
-let loggedIn = false;
-let currentUser = '';
+let cart=[];
+let productsData=[];
+let loggedIn=false;
+let currentUser='';
 let adminPassword='SuperSecret123';
+const weatherAPIKey='YOUR_API_KEY';
 
+function showToast(msg){let toast=document.getElementById('toast');toast.innerText=msg;toast.style.opacity='1';setTimeout(()=>{toast.style.opacity='0';},2000);}
 function saveState(){
 localStorage.setItem('cart',JSON.stringify(cart));
 localStorage.setItem('products',JSON.stringify(productsData));
@@ -129,36 +128,52 @@ renderTrending();
 renderAIRecommendations();
 updateCartCount();
 updateTrendingChart();
+renderCartView();
 }
-
-function showToast(msg){let toast=document.getElementById('toast');toast.innerText=msg;toast.style.opacity='1';setTimeout(()=>{toast.style.opacity='0';},2000);}
-
-function renderProducts(products){let grid=document.getElementById('productGrid');grid.innerHTML='';products.forEach(p=>{let div=document.createElement('div');div.className='product';div.dataset.name=p.name;div.dataset.category=p.category;div.innerHTML=`<img src='${p.img}'><h3>${p.name}</h3><p>${p.price}</p><button onclick='addToCart("${p.name}")'>Add to Cart</button>`;grid.appendChild(div);});}
+function updateDashboard(){document.getElementById('dashboard').innerText=loggedIn?`Hello ${currentUser}, cart has ${cart.length} items.`:'Welcome! Not logged in.';}
+function renderProducts(products){let grid=document.getElementById('productGrid');grid.innerHTML='';products.forEach(p=>{let div=document.createElement('div');div.className='product';div.dataset.name=p.name;div.innerHTML=`<img src='${p.img}'><h3>${p.name}</h3><p>${p.price}</p><button onclick='addToCart("${p.name}")'>Add to Cart</button>`;grid.appendChild(div);});}
 function renderTrending(){let trending=document.getElementById('trendingGrid');trending.innerHTML='';let recs=productsData.slice(0,3);recs.forEach(p=>{let div=document.createElement('div');div.className='trending-product';div.innerHTML=`<img src='${p.img}'><h3>${p.name}</h3><p>${p.price}</p><button onclick='addToCart("${p.name}")'>Add to Cart</button>`;trending.appendChild(div);});}
 function renderAIRecommendations(){let aiGrid=document.getElementById('aiRecGrid');aiGrid.innerHTML='';let recs=productsData.filter(p=>!cart.includes(p.name)).slice(0,3);recs.forEach(p=>{let div=document.createElement('div');div.className='ai-product';div.innerHTML=`<img src='${p.img}'><h3>${p.name}</h3><p>${p.price}</p><button onclick='addToCart("${p.name}")'>Add to Cart</button>`;aiGrid.appendChild(div);});}
-
-function addToCart(name){
-if(!loggedIn){alert('Please login first');return;}
-cart.push(name);
-saveState();
-showToast(name+' added to cart');
-}
+function addToCart(name){if(!loggedIn){alert('Please login first');return;}cart.push(name);saveState();showToast(name+' added');}
 function removeFromCart(name){cart=cart.filter(i=>i!==name);saveState();showToast(name+' removed');}
-function checkout(){if(cart.length===0){alert('Cart is empty');return;}alert('Checked out '+cart.length+' items!');cart=[];saveState();}
+function checkout(){if(cart.length===0){alert('Cart empty');return;}alert('Checked out '+cart.length+' items!');cart=[];saveState();}
 function updateCartCount(){document.getElementById('cartcount').innerText=cart.length;document.getElementById('cartNotif').innerText=cart.length;}
 function searchProducts(){let q=document.getElementById('search').value.toLowerCase();let products=document.getElementsByClassName('product');for(let p of products){p.style.display=p.dataset.name.toLowerCase().includes(q)?'block':'none';}}
+function renderCartView(){let container=document.getElementById('cartView');container.innerHTML='';cart.forEach(name=>{let prod=productsData.find(p=>p.name===name);if(prod){let div=document.createElement('div');div.className='cart-item';div.innerHTML=`<img src='${prod.img}'><h3>${prod.name}</h3><p>${prod.price}</p><button onclick='removeFromCart("${prod.name}")'>Remove</button>`;container.appendChild(div);}});}
+function toggleCartView(){let view=document.getElementById('cartView');view.style.display=view.style.display==='none'?'grid':'none';}
 
+// Admin
 function accessAdmin(){let pass=document.getElementById('adminPass').value;if(pass===adminPassword){document.getElementById('adminControls').style.display='block';showToast('Admin access granted');} else showToast('Incorrect password');}
 function addNewProduct(){let name=document.getElementById('newProductName').value;let price=document.getElementById('newProductPrice').value;let img=document.getElementById('newProductImg').value;let category=document.getElementById('newProductCategory').value;if(!name||!price||!img){alert('Fill all fields');return;}productsData.push({name,price,img,category});saveState();showToast(name+' added');}
 function deleteProduct(){let name=document.getElementById('deleteProductName').value;productsData=productsData.filter(p=>p.name!==name);saveState();showToast(name+' deleted');}
 
-function showLogin(){let user=prompt('Enter username');if(!user) return;currentUser=user;loggedIn=true;saveState();document.getElementById('userStatus').innerText='Logged in as '+currentUser;showToast('Logged in!');}
-function showSignUp(){let user=prompt('Choose username');if(!user) return;currentUser=user;loggedIn=true;saveState();document.getElementById('userStatus').innerText='Signed up as '+currentUser;showToast('Account created!');}
-function updateDashboard(){document.getElementById('dashboard').innerText=loggedIn?`Hello ${currentUser}, cart has ${cart.length} items.`:'Welcome! Not logged in.';}
+// Login
+function showLogin(){let user=prompt('Enter username');if(!user)return;currentUser=user;loggedIn=true;saveState();document.getElementById('userStatus').innerText='Logged in as '+currentUser;showToast('Logged in');}
+function showSignUp(){let user=prompt('Choose username');if(!user)return;currentUser=user;loggedIn=true;saveState();document.getElementById('userStatus').innerText='Signed up as '+currentUser;showToast('Account created');}
 
+// AI Assistant
+function sendAI(){let input=document.getElementById('aiInput').value.toLowerCase();let response='Andy AI says: Sorry, I cannot answer that.';
+if(input.includes('recommend')||input.includes('suggest')){
+ // Generate new AI product suggestions automatically
+ let newProdName='AI Product '+Math.floor(Math.random()*1000);
+ let newProdPrice='$'+(Math.floor(Math.random()*100)+10);
+ let newProdImg='https://picsum.photos/200?random='+Math.floor(Math.random()*1000);
+ productsData.push({name:newProdName,price:newProdPrice,img:newProdImg,category:'AI'});
+ saveState();
+ response='Andy AI recommends and added a new product: '+newProdName;
+}
+document.getElementById('aiResponse').innerText=response;}
+
+// Weather
+function loadWeather(){let city=document.getElementById('cityInput').value; if(!city){alert('Enter city');return;}
+fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city},US&appid=${weatherAPIKey}&units=imperial`)
+.then(r=>r.json()).then(data=>{if(data.cod!==200){document.getElementById('weatherText').innerText='City not found'; return;}
+document.getElementById('weatherText').innerText=`${data.name}: ${data.weather[0].description}, ${data.main.temp}°F`;}).catch(()=>{document.getElementById('weatherText').innerText='Weather error';});}
+
+// Chart
 const ctx=document.createElement('canvas');document.getElementById('adminControls')?.appendChild(ctx);
 let trendingChart=new Chart(ctx,{type:'bar',data:{labels:[],datasets:[{label:'Sales',data:[],backgroundColor:'rgba(255,85,0,0.7)'}]},options:{scales:{y:{beginAtZero:true}}}});
-function updateTrendingChart(){if(!productsData.length) return;trendingChart.data.labels=productsData.map(p=>p.name);trendingChart.data.datasets[0].data=productsData.map(()=>Math.floor(Math.random()*50));trendingChart.update();}
+function updateTrendingChart(){if(!productsData.length)return;trendingChart.data.labels=productsData.map(p=>p.name);trendingChart.data.datasets[0].data=productsData.map(()=>Math.floor(Math.random()*50));trendingChart.update();}
 
 saveState();
 </script>
