@@ -16,6 +16,8 @@ header {background:#000;padding:15px;display:flex;align-items:center;position:st
 .logo {font-size:24px;font-weight:bold;color:var(--highlight);margin-right:10px;}
 .search {flex:1;}
 .search input {width:100%;padding:8px;border-radius:6px;border:none;}
+button {cursor:pointer;}
+.authButtons {margin-left:10px;}
 .cart {margin-left:10px;cursor:pointer;position:relative;}
 .cart-notif {position:absolute;top:-5px;right:-10px;background:red;color:white;font-size:12px;padding:2px 5px;border-radius:50%;}
 .themeToggle {margin-left:10px;cursor:pointer;padding:5px;background:var(--highlight);border:none;color:white;border-radius:4px;}
@@ -44,7 +46,11 @@ canvas {background:#111;border-radius:10px;margin-top:15px;}
 <header>
 <div class="logo">ROXXON V100 FINAL INFINITY</div>
 <div class="search"><input id="search" placeholder="Search products..." onkeyup="searchProducts()"></div>
-<div class="cart">🛒 Cart (<span id="cartcount">0</span>)<span class="cart-notif" id="cartNotif">0</span></div>
+<div class="authButtons">
+<button onclick="showLogin()">Login</button>
+<button onclick="showSignUp()">Sign Up</button>
+</div>
+<div class="cart">🛒 Cart (<span id="cartcount">0</span>)<span class="cart-notif" id="cartNotif">0</span><button onclick="checkout()">Checkout</button></div>
 <button class="themeToggle" onclick="toggleTheme()">Toggle Theme</button>
 </header>
 <div class="hero">ROXXON TERMINAL INFINITY</div>
@@ -55,19 +61,8 @@ canvas {background:#111;border-radius:10px;margin-top:15px;}
 <div class="trending-products" id="trendingGrid"></div>
 <h2>AI Recommendations</h2>
 <div class="ai-recommendations" id="aiRecGrid"></div>
-<h2>Categories</h2>
-<select id="categorySelect" onchange="filterCategory()">
-<option value="all">All</option>
-<option value="Electronics">Electronics</option>
-<option value="Gaming">Gaming</option>
-<option value="Wearables">Wearables</option>
-<option value="Drones">Drones</option>
-</select>
 <h2>Marketplace</h2>
 <div class="products" id="productGrid"></div>
-<h2>Live Tech News</h2>
-<div class="news-grid" id="newsFeed"></div>
-<button onclick="loadNews(true)">Load More News</button>
 <div class="weather">
 <h2>Weather</h2>
 <input id="cityInput" placeholder="Enter US city">
@@ -87,23 +82,16 @@ canvas {background:#111;border-radius:10px;margin-top:15px;}
 <div class="user">
 <h2>User Panel</h2>
 <p id="userStatus">Not logged in</p>
-<input id="username" placeholder="Username">
-<input id="password" placeholder="Password" type="password">
-<button onclick="register()">Register</button>
-<button onclick="login()">Login</button>
-<button onclick="logout()">Logout</button>
-<p>Order History:</p>
 <ul id="orderHistory"></ul>
 </div>
 <div class="admin" id="adminPanel" style="display:none;">
 <h2>Admin Panel</h2>
-<p>Only you can access this panel</p>
 <input id="adminPass" placeholder="Enter admin password" type="password">
 <button onclick="accessAdmin()">Access Admin</button>
 <div id="adminControls" style="display:none;">
 <h3>Add New Product</h3>
 <input id="newProductName" placeholder="Product Name">
-<input id="newProductPrice" placeholder="Price (e.g., $100)">
+<input id="newProductPrice" placeholder="Price">
 <input id="newProductImg" placeholder="Image URL">
 <select id="newProductCategory">
 <option value="Electronics">Electronics</option>
@@ -124,59 +112,55 @@ canvas {background:#111;border-radius:10px;margin-top:15px;}
 <footer>© 2026 Roxxon V100 FINAL INFINITY</footer>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-// --- State ---
-let cart = 0;
-let orderHistory = JSON.parse(localStorage.getItem('orders')||'[]');
-let loggedIn = JSON.parse(localStorage.getItem('loggedIn')||'false');
-let currentUser = localStorage.getItem('currentUser')||'';
-let newsPage = 1;
+let cart = [];
+let productsData = [];
+let loggedIn = false;
+let currentUser = '';
 let adminPassword='SuperSecret123';
-let productsData=[
-{name:"Smart Headphones",price:"$120",img:"https://picsum.photos/300/200?1",category:"Electronics"},
-{name:"Gaming Laptop",price:"$1299",img:"https://picsum.photos/300/200?2",category:"Gaming"},
-{name:"Drone Camera",price:"$450",img:"https://picsum.photos/300/200?3",category:"Drones"},
-{name:"Smartwatch",price:"$220",img:"https://picsum.photos/300/200?4",category:"Wearables"},
-{name:"VR Headset",price:"$350",img:"https://picsum.photos/300/200?5",category:"Gaming"},
-{name:"Fitness Tracker",price:"$80",img:"https://picsum.photos/300/200?6",category:"Wearables"}
-];
 
 function saveState(){
-localStorage.setItem('orders',JSON.stringify(orderHistory));
+localStorage.setItem('cart',JSON.stringify(cart));
+localStorage.setItem('products',JSON.stringify(productsData));
 localStorage.setItem('loggedIn',JSON.stringify(loggedIn));
 localStorage.setItem('currentUser',currentUser);
-document.getElementById('cartcount').innerText=orderHistory.length;
-document.getElementById('cartNotif').innerText=orderHistory.length;
 updateDashboard();
 renderProducts(productsData);
 renderTrending();
 renderAIRecommendations();
+updateCartCount();
 updateTrendingChart();
 }
 
 function showToast(msg){let toast=document.getElementById('toast');toast.innerText=msg;toast.style.opacity='1';setTimeout(()=>{toast.style.opacity='0';},2000);}
 
 function renderProducts(products){let grid=document.getElementById('productGrid');grid.innerHTML='';products.forEach(p=>{let div=document.createElement('div');div.className='product';div.dataset.name=p.name;div.dataset.category=p.category;div.innerHTML=`<img src='${p.img}'><h3>${p.name}</h3><p>${p.price}</p><button onclick='addToCart("${p.name}")'>Add to Cart</button>`;grid.appendChild(div);});}
-function renderTrending(){let trending=document.getElementById('trendingGrid');trending.innerHTML='';let recs=productsData.sort(()=>0.5-Math.random()).slice(0,3);recs.forEach(p=>{let div=document.createElement('div');div.className='trending-product';div.innerHTML=`<img src='${p.img}'><h3>${p.name}</h3><p>${p.price}</p><button onclick='addToCart("${p.name}")'>Add to Cart</button>`;trending.appendChild(div);});}
-function renderAIRecommendations(){let aiGrid=document.getElementById('aiRecGrid');aiGrid.innerHTML='';let recs=productsData.filter(p=>!orderHistory.includes(p.name)).slice(0,3);recs.forEach(p=>{let div=document.createElement('div');div.className='ai-product';div.innerHTML=`<img src='${p.img}'><h3>${p.name}</h3><p>${p.price}</p><button onclick='addToCart("${p.name}")'>Add to Cart</button>`;aiGrid.appendChild(div);});}
+function renderTrending(){let trending=document.getElementById('trendingGrid');trending.innerHTML='';let recs=productsData.slice(0,3);recs.forEach(p=>{let div=document.createElement('div');div.className='trending-product';div.innerHTML=`<img src='${p.img}'><h3>${p.name}</h3><p>${p.price}</p><button onclick='addToCart("${p.name}")'>Add to Cart</button>`;trending.appendChild(div);});}
+function renderAIRecommendations(){let aiGrid=document.getElementById('aiRecGrid');aiGrid.innerHTML='';let recs=productsData.filter(p=>!cart.includes(p.name)).slice(0,3);recs.forEach(p=>{let div=document.createElement('div');div.className='ai-product';div.innerHTML=`<img src='${p.img}'><h3>${p.name}</h3><p>${p.price}</p><button onclick='addToCart("${p.name}")'>Add to Cart</button>`;aiGrid.appendChild(div);});}
 
-function addToCart(name){if(!loggedIn){alert('Login first!'); return;}orderHistory.push(name);updateOrderHistory();saveState();showToast(name+' added to cart');}
-function updateOrderHistory(){let list=document.getElementById('orderHistory');list.innerHTML='';orderHistory.forEach(o=>{let li=document.createElement('li');li.innerText=o;list.appendChild(li);});}
+function addToCart(name){
+if(!loggedIn){alert('Please login first');return;}
+cart.push(name);
+saveState();
+showToast(name+' added to cart');
+}
+function removeFromCart(name){cart=cart.filter(i=>i!==name);saveState();showToast(name+' removed');}
+function checkout(){if(cart.length===0){alert('Cart is empty');return;}alert('Checked out '+cart.length+' items!');cart=[];saveState();}
+function updateCartCount(){document.getElementById('cartcount').innerText=cart.length;document.getElementById('cartNotif').innerText=cart.length;}
 function searchProducts(){let q=document.getElementById('search').value.toLowerCase();let products=document.getElementsByClassName('product');for(let p of products){p.style.display=p.dataset.name.toLowerCase().includes(q)?'block':'none';}}
-function filterCategory(){let cat=document.getElementById('categorySelect').value;let products=document.getElementsByClassName('product');for(let p of products){p.style.display=(cat==='all'||p.dataset.category===cat)?'block':'none';}}
-function toggleTheme(){if(getComputedStyle(document.documentElement).getPropertyValue('--bg-color')==='#0a0a0a'){document.documentElement.style.setProperty('--bg-color','#f2f2f2');document.documentElement.style.setProperty('--text-color','#000');document.documentElement.style.setProperty('--card-bg','#ddd');document.documentElement.style.setProperty('--highlight','#ff5500');} else {document.documentElement.style.setProperty('--bg-color','#0a0a0a');document.documentElement.style.setProperty('--text-color','white');document.documentElement.style.setProperty('--card-bg','#1b1b1b');document.documentElement.style.setProperty('--highlight','#ff5500');}}
-function updateDashboard(){let dash=document.getElementById('dashboard');dash.innerText=loggedIn?`Hello, ${currentUser}! You have ${orderHistory.length} items in your cart.`:'Welcome! Not logged in.';}
 
-function accessAdmin(){let pass=document.getElementById('adminPass').value;if(pass===adminPassword){document.getElementById('adminControls').style.display='block';showToast('Admin access granted');} else {showToast('Incorrect password');}}
-function addNewProduct(){let name=document.getElementById('newProductName').value;let price=document.getElementById('newProductPrice').value;let img=document.getElementById('newProductImg').value;let category=document.getElementById('newProductCategory').value;if(!name||!price||!img){alert('Fill all fields'); return;}productsData.push({name,price,img,category});saveState();showToast(name+' added to marketplace');}
-function deleteProduct(){let name=document.getElementById('deleteProductName').value;productsData=productsData.filter(p=>p.name!==name);saveState();showToast(name+' removed from marketplace');}
+function accessAdmin(){let pass=document.getElementById('adminPass').value;if(pass===adminPassword){document.getElementById('adminControls').style.display='block';showToast('Admin access granted');} else showToast('Incorrect password');}
+function addNewProduct(){let name=document.getElementById('newProductName').value;let price=document.getElementById('newProductPrice').value;let img=document.getElementById('newProductImg').value;let category=document.getElementById('newProductCategory').value;if(!name||!price||!img){alert('Fill all fields');return;}productsData.push({name,price,img,category});saveState();showToast(name+' added');}
+function deleteProduct(){let name=document.getElementById('deleteProductName').value;productsData=productsData.filter(p=>p.name!==name);saveState();showToast(name+' deleted');}
 
-// --- Trending Chart ---
-const ctx=document.getElementById('trendingChart').getContext('2d');
-let trendingChart=new Chart(ctx,{type:'bar',data:{labels:productsData.map(p=>p.name),datasets:[{label:'Sales Count',data:productsData.map(p=>Math.floor(Math.random()*50)),backgroundColor:'rgba(255,85,0,0.7)'}]},options:{scales:{y:{beginAtZero:true}}}});
-function updateTrendingChart(){trendingChart.data.labels=productsData.map(p=>p.name);trendingChart.data.datasets[0].data=productsData.map(p=>Math.floor(Math.random()*50));trendingChart.update();}
+function showLogin(){let user=prompt('Enter username');if(!user) return;currentUser=user;loggedIn=true;saveState();document.getElementById('userStatus').innerText='Logged in as '+currentUser;showToast('Logged in!');}
+function showSignUp(){let user=prompt('Choose username');if(!user) return;currentUser=user;loggedIn=true;saveState();document.getElementById('userStatus').innerText='Signed up as '+currentUser;showToast('Account created!');}
+function updateDashboard(){document.getElementById('dashboard').innerText=loggedIn?`Hello ${currentUser}, cart has ${cart.length} items.`:'Welcome! Not logged in.';}
 
-// --- Initialize ---
-if(loggedIn) document.getElementById('userStatus').innerText='Logged in as '+currentUser;updateOrderHistory();renderTrending();renderProducts(productsData);renderAIRecommendations();updateDashboard();
+const ctx=document.createElement('canvas');document.getElementById('adminControls')?.appendChild(ctx);
+let trendingChart=new Chart(ctx,{type:'bar',data:{labels:[],datasets:[{label:'Sales',data:[],backgroundColor:'rgba(255,85,0,0.7)'}]},options:{scales:{y:{beginAtZero:true}}}});
+function updateTrendingChart(){if(!productsData.length) return;trendingChart.data.labels=productsData.map(p=>p.name);trendingChart.data.datasets[0].data=productsData.map(()=>Math.floor(Math.random()*50));trendingChart.update();}
+
+saveState();
 </script>
 </body>
 </html>
